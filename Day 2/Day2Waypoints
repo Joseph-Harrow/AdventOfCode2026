@@ -1,0 +1,72 @@
+raw_waypoints = open("waypoints.txt", "r")
+str_waypoints = raw_waypoints.read()
+
+#Problem 1
+#First thoughts:
+
+#Set initial location
+#Treat current set and next set as total space, ie "roygbvroygbv" as "1,2,3,4,5,6,7,8,9,10,11,12"
+#calculate distance to nearest next light of correct type
+#reset current location/index and repeat until end 
+
+#Get upcoming 6 lights from any colour
+waypointchunk = "roygbvroygbv"
+def setChunk(start):
+    index = waypointchunk.find(start)
+    chunk = ""
+    for i in range(6):
+        chunk+=waypointchunk[index+i+1]
+    return chunk
+
+#Find distance from an input set of waypoints
+def getDistance(waypoints):
+    current_index = "r"
+    total_distance = 0
+    for point in waypoints:
+        current_chunk = setChunk(current_index)
+        next_index = current_chunk.find(point)
+        total_distance += next_index+1
+        current_index = point
+    return total_distance
+
+# print(getDistance("roygbv"))
+# print(getDistance("vbgyor"))
+# print(getDistance("vvvvvv"))
+print(getDistance(str_waypoints))
+
+
+#Problem 2
+#First thoughts
+
+#Count all occurrences of each light
+#function that gives furthest lights in an order for a given color - can use setChunk
+#select furthest that is present in the total count, add distance and remove from count
+#repeat until no lights left
+
+def countLights(waypoints):
+    count = {"r":0,"o":0,"y":0,"g":0,"b":0,"v":0,"total":0}
+    for point in waypoints:
+        count[point]+=1
+        count["total"]+=1
+    return count
+
+def rearrangeDistance(waypoints):
+    current_index = "r"
+    count = countLights(waypoints)
+    total_distance = 0
+    while count["total"]>0:
+        current_chunk = setChunk(current_index)[::-1]
+        for light in current_chunk:
+            if count[light]>0:
+                total_distance+=(6-current_chunk.find(light))
+                current_index=light
+                count[light]-=1
+                count["total"]-=1
+                break
+    return total_distance    
+
+# print(rearrangeDistance("rybryb"))
+# print(rearrangeDistance("vrvbvg"))
+# print(rearrangeDistance("groovyyoyo"))
+# print(rearrangeDistance("roygbvroygbvroygbv"))
+print(rearrangeDistance(str_waypoints))
