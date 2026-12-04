@@ -12,6 +12,8 @@ This project serves as a general practice on problem solving and syntax
 
 ## Version History
 
+* 0.4 
+    * Solutions for **Day 4** labels problems
 * 0.3
     * Solutions for **Day 3** squares problems
 * 0.2
