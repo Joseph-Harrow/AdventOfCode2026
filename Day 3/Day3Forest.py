@@ -41,6 +41,7 @@ print(straightSquares(forest))
 #check if on board first and if either have already been looped through
 #Check if both other positions have trees, if so add to count
 
+#Get array of all x,y positions of trees
 def treePositions(forest):
     trees = []
     for y in range(0,len(forest)):
@@ -49,6 +50,7 @@ def treePositions(forest):
                 trees.append([x,y])
     return trees
 
+#check if position x,y is on the forest "board"
 def onBoard(x,y):
     if x<0 or y<0:
         return False
@@ -57,15 +59,18 @@ def onBoard(x,y):
     else:
         return True
 
+#Get number of diagonal squares
 def diagSquares(forest):
     squares = 0
     treeArray = treePositions(forest)
-
+    #Loop through all tree positions as the first point of the square
     for i in range(0,len(treeArray)-1):
         firstPos=treeArray[0]
         checkArray = treeArray.copy()
+        #Loop through other trees coming after first point
         while len(checkArray)>0:
             secondPos = checkArray[0]
+            #Get third and fourth point of a square pointing downwards
             if firstPos[0]<secondPos[0]:
                 thirdPos = [secondPos[0]-secondPos[1]+firstPos[1],secondPos[1]+secondPos[0]-firstPos[0]]
                 fourthPos = [firstPos[0]+firstPos[1]-secondPos[1],firstPos[1]+secondPos[0]-firstPos[0]]
@@ -73,13 +78,19 @@ def diagSquares(forest):
                 thirdPos = [secondPos[0]+secondPos[1]-firstPos[1],secondPos[1]-secondPos[0]+firstPos[0]]
                 fourthPos = [firstPos[0]-firstPos[1]+secondPos[1],firstPos[1]-secondPos[0]+firstPos[0]]
             else:
+                #If point is directly below, do not count as it will have been seen already
+                #Should never occur as fourth point removed below
                 checkArray.remove(secondPos)
                 continue
+            #Check if points are on the board
             if onBoard(thirdPos[0],thirdPos[1]) and onBoard(fourthPos[0],fourthPos[1]):
+                #If the other corners are trees, add 1 to count and remove fourth point to prevent double count
                 if thirdPos in treeArray and fourthPos in treeArray:
                     squares+=1
                     checkArray.remove(fourthPos)
+            #remove second point as it has been checked for this first point
             checkArray.remove(secondPos)
+        #removed first point as it has been checked
         treeArray.remove(firstPos)   
     return squares
 
