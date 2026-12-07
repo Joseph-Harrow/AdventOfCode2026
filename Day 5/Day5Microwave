@@ -6,7 +6,7 @@ from functools import reduce
 #Problem 1
 #First thoughts:
 
-#First input must be just a number
+#First input must be just a number (wrong!)
 #loop through all possible second and third buttons, calculate the output, add to a list
 
 testValues = ["9"]
@@ -38,12 +38,10 @@ def microwaveOutputs(vals,funcs):
     outputs = []
     checks = 0
     total = vals+funcs
-    #Loop through values for first input
     for firstPos in range(0,len(total)):
         currentVal = funcEval("0",total[firstPos])
         if not int(currentVal) in outputs:
             outputs.append(int(currentVal))
-        #Loop through all inputs for second and third:
         for secondPos in range(0,len(total)):
             secondVal = funcEval(currentVal,total[secondPos])
             if not int(secondVal) in outputs:

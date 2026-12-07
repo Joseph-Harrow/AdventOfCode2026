@@ -1,6 +1,6 @@
 # Advent of Code 2026 Archive
 
-An archive of my solutions to the *Advent of Code 2026* coding challenge (https://adventofcode.com/2026). I aim to complete all of the puzzles set throughout the month, using current skills and learning new ones. I also aim to use multiple programming languages throughout the challenges for better practice.
+An archive of my solutions to the *Advent of Code 2026* coding challenge (https://adventofcode.com/2026). I aim to complete all of the puzzles set throughout the month, using current skills and learning new ones.
 
 ## Skills
 
@@ -12,6 +12,8 @@ This project serves as a general practice on problem solving and syntax
 
 ## Version History
 
+* 0.5
+    * Solutions for **Day 5** buttons and **Day 6** grids problems
 * 0.4 
     * Solutions for **Day 4** labels problems
 * 0.3
