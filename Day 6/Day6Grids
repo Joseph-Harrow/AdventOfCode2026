@@ -1,0 +1,131 @@
+import math
+#Problem 1
+#First thoughts:
+
+#Create dict of connections at each point
+#"Shed" outer layer by deleting points with 2 or 3 connections and deleting connections to these points
+#Repeat until only 1 point left
+
+raw_connects = open("grid.txt", "r")
+connects = []
+for line in raw_connects:
+    connects.append(line[:-1])
+
+
+def getConnections(raw):
+    Connections = {}
+    for connects in raw:
+        pre, post = connects.split("-")
+        full = post.split(",")
+        for element in full:
+            if pre not in Connections:
+                Connections.update({pre:[element]})
+            else:
+                if element not in Connections[pre]:
+                    Connections[pre].append(element)
+            if element not in Connections:
+                Connections.update({element:[pre]})
+            else:
+                if pre not in Connections[element]:
+                    Connections[element].append(pre)
+    return Connections
+
+def ShedLayer(connections):
+    OuterPoints = []
+    new_connections=connections.copy()
+    for point, connects in connections.items():
+        if len(connects)<4:
+            OuterPoints.append(point)
+            new_connections.pop(point)
+    for point, connects in new_connections.items():
+        for outer in OuterPoints:
+            if outer in connects:
+                connects.remove(outer)
+    return new_connections
+
+base = getConnections(connects)
+print(base['3'])
+while len(base)>1:
+    base = ShedLayer(base)
+print(base)
+
+#Problem 2
+#First thoughts:
+
+#Assign coordinates to grid starting at 1 corner
+#Match grid up at one point
+#Apply all elements of dihedral group 4 until all three points match
+
+def GetCorner(connections,corner):
+    coords = {}
+    start = 1
+    for point, connects in connections.items():
+            if len(connects)==2:
+                if start == corner:
+                    coords.update({point:[0,0]})
+                    return coords
+                start +=1
+
+def populateCoords(connections,corner,direction):
+    coords = GetCorner(connections,corner)
+    nonassignedPoints = connections.copy()
+    nonassignedPoints.pop(list(coords.keys())[0])
+    diagPoints = list(coords.keys())
+    edgepoints = []
+    #assign starting directions
+    for point, connects in connections.items():
+        if set(diagPoints).issubset(set(connects)):
+            if edgepoints == []:
+                if direction == 1:
+                    coords.update({point:[0,1]})
+                else:
+                    coords.update({point:[1,0]})
+                edgepoints.append(point)
+                nonassignedPoints.pop(point)
+            else:
+                if direction == 1:
+                    coords.update({point:[1,0]})
+                else:
+                    coords.update({point:[0,1]})
+                edgepoints.append(point)
+                nonassignedPoints.pop(point)
+    #Loop side of square - 2 times to get up to main diagonal
+    for i in range(0,2*int(math.sqrt(len(connections)))-3):
+        iteratepoints = nonassignedPoints.copy()
+        newedgepoints = []
+        for point, connects in iteratepoints.items():
+            attachments = 0
+            connectpoints = []
+            for connec in connects:
+                if connec in edgepoints:
+                    attachments += 1
+                    connectpoints.append(connec)
+            if attachments == 1:
+                if coords[connectpoints[0]][0]==0:
+                    coords.update({point:[0,coords[connectpoints[0]][1]+1]})
+                else:
+                    coords.update({point:[coords[connectpoints[0]][0]+1,0]})
+                nonassignedPoints.pop(point)
+                newedgepoints.append(point)
+            if attachments == 2:
+                coords.update({point:[max(coords[connectpoints[0]][0],coords[connectpoints[1]][0]),max(coords[connectpoints[0]][1],coords[connectpoints[1]][1])]})
+                nonassignedPoints.pop(point)
+                newedgepoints.append(point)
+        edgepoints=newedgepoints.copy()
+    return coords
+
+
+def checkIDs(base):
+    for corner in range(1,5):
+        for direction in range(0,2):
+            coords = populateCoords(base,corner,direction)
+            #Shift coordinates to match ID 1
+            xshift = coords["1"][0]-47
+            yshift = coords["1"][1]-30
+            for point, connects in coords.items():
+                connects[0]-=xshift
+                connects[1]-=yshift
+            if coords["2"] == [29,59] and coords["3"] == [56,35]:
+                return coords["2026"]
+base = getConnections(connects)
+print(checkIDs(base))

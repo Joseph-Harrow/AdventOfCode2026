@@ -1,0 +1,90 @@
+from functools import reduce
+
+#[oct] [*5] [bksp] [1->9] [6] [*7] [0->7] [/3] [1]
+#[9] [*9] [/2] [1->9] [oct] [bksp]
+
+#Problem 1
+#First thoughts:
+
+#First input must be just a number (wrong!)
+#loop through all possible second and third buttons, calculate the output, add to a list
+
+testValues = ["9"]
+testFuncs = ["*9","/2","1>9","oct","bksp"]
+Values = ["6","1"]
+Funcs = ["oct","*5","bksp","1>9","*7","0>7","/3"]
+
+def funcEval(current,func):
+    if func.isnumeric():
+        if int(current)==0:
+            return func
+        else:
+            return current+func
+    elif "*" in func:
+        return str(int(current)*int(func[-1]))
+    elif "/" in func:
+        return str(int(current)//int(func[-1]))
+    elif ">" in func:
+        return current.replace(func[0],func[-1])
+    elif func == "bksp":
+        if len(current) == 1:
+            return "0"
+        else:
+            return current[:-1]
+    elif func == "oct":
+        return oct(int(current))[2:]
+
+def microwaveOutputs(vals,funcs):
+    outputs = []
+    checks = 0
+    total = vals+funcs
+    for firstPos in range(0,len(total)):
+        currentVal = funcEval("0",total[firstPos])
+        if not int(currentVal) in outputs:
+            outputs.append(int(currentVal))
+        for secondPos in range(0,len(total)):
+            secondVal = funcEval(currentVal,total[secondPos])
+            if not int(secondVal) in outputs:
+                outputs.append(int(secondVal))
+            for thirdPos in range(0,len(total)):
+                thirdVal = funcEval(secondVal,total[thirdPos])
+                checks+=1
+                if not int(thirdVal) in outputs:
+                    outputs.append(int(thirdVal))
+    outputs.sort()
+    return outputs
+
+allOutput=microwaveOutputs(Values,Funcs)
+outputSum = reduce(lambda x,y: x+y, allOutput)
+
+#print(allOutput)
+print(outputSum)
+
+
+#Problem 2
+#First thoughts:
+
+#Start with "0", press each button and get outputs
+#Add unique outputs to output list and testing list
+#Repeat for all elements in testing list, removing the input once complete
+#Repeat until testing list complete
+
+def allOutputs(vals,funcs):
+    input = ["0"]
+    fullOutputs = [0]
+    total = vals+funcs
+    while input:
+        current = input.pop()
+        for button in total:
+            output = funcEval(current,button)
+            if len(output)<=4 and not int(output) in fullOutputs:
+                fullOutputs.append(int(output))
+                input.append(output)
+    fullOutputs.sort()
+    return fullOutputs
+
+allOutput2=allOutputs(Values,Funcs)
+outputSum2 = reduce(lambda x,y: x+y, allOutput2)
+
+#print(allOutput2)
+print(outputSum2)
