@@ -8,7 +8,7 @@ This project serves as a general practice on problem solving and syntax
 
 * General problem solving - breaking down a written task into the steps need to produce a code solution.
 * General Python syntax - reading from files, dictionary use.
-* Python z3 library use for solving simultaneous linear equations
+* Python z3 library use for solving simultaneous linear equations.
  
 
 ## Version History
