@@ -1,0 +1,386 @@
+import copy
+#Problem 1
+#First thoughts:
+
+#Parse "chip" into a 2d array
+#Define second array with blocked, forced and free edges 
+#run through all positions and populate those possible
+#repeat until output=input
+#calculate "time" using the rules
+
+file= open("currentChip.txt", "r")
+chipArray =  []
+i=0
+for line in file:
+    chipArray.append([])
+    for char in line[:-1]:
+        chipArray[i].append(char)
+    i+=1
+
+
+def edgeAssign(chip):
+    depends = []
+    #Create 3d array for 4 directions at each point, NESW
+    for x in range(len(chip)):
+        depends.append([])
+        for y in range(len(chip)):
+            depends[x].append(["","","",""])
+    #Populate edge terms with blockers, 0
+    for i in range(len(chip)):
+        depends[0][i][0]=0
+        depends[i][0][3]=0
+        depends[i][len(chip)-1][1]=0
+        depends[len(chip)-1][i][2]=0
+    #Loop through all points
+    for x in range(len(chip)):
+        for y in range(len(chip)):
+            if chip[x][y]==".":
+                #Check north point
+                if x!=0:                
+                    if chip[x-1][y] in ["L","J","-","#"]:
+                        depends[x][y][0]=0
+                    elif chip[x-1][y] in ["F","7","|"]:
+                        depends[x][y][0]=1
+                #Check east point
+                if y!=len(chip)-1:
+                    if chip[x][y+1] in ["L","|","F","#"]:
+                        depends[x][y][1]=0
+                    elif chip[x][y+1] in ["J","7","-"]:
+                        depends[x][y][1]=1
+                #Check south point
+                if x!=len(chip)-1:
+                    if chip[x+1][y] in ["7","-","F","#"]:
+                        depends[x][y][2]=0
+                    elif chip[x+1][y] in ["J","L","|"]:
+                        depends[x][y][2]=1
+                #Check west point
+                if y!=0:
+                    if chip[x][y-1] in ["7","|","J","#"]:
+                        depends[x][y][3]=0
+                    elif chip[x][y-1] in ["F","L","-"]:
+                        depends[x][y][3]=1
+    return depends
+
+#Populate forced elements in chip
+def populateChip(chip):
+    newchip = copy.deepcopy(chip)
+    depends = edgeAssign(newchip)
+    #Loop through all points
+    for x in range(len(newchip)):
+        for y in range(len(newchip)):
+            if newchip[x][y]==".":
+                #Determine from blockers:
+                if depends[x][y].count(0)==2:
+                    if depends[x][y][0]==0:
+                        if depends[x][y][1]==0:
+                            newchip[x][y]="7"
+                        elif depends[x][y][2]==0:
+                             newchip[x][y]="-"
+                        else:
+                             newchip[x][y]="F"
+                    elif depends[x][y][1]==0:
+                        if depends[x][y][2]==0:
+                            newchip[x][y]="J"
+                        else:
+                            newchip[x][y]="|"
+                    else:
+                        newchip[x][y]="L"
+                #Determine from connections
+                if depends[x][y].count(1)==2:
+                    if depends[x][y][0]==1:
+                        if depends[x][y][1]==1:
+                            newchip[x][y]="L"
+                        elif depends[x][y][2]==1:
+                                newchip[x][y]="|"
+                        else:
+                                newchip[x][y]="J"
+                    elif depends[x][y][1]==1:
+                        if depends[x][y][2]==1:
+                            newchip[x][y]="F"
+                        else:
+                            newchip[x][y]="-"
+                    else:
+                        newchip[x][y]="7"
+    return newchip
+
+def FillChip(chip):
+    equal = False
+    currentChip = chip
+    #Loop populateChip until the input and output are equal
+    while equal==False:
+        nextChip = populateChip(currentChip)
+        if currentChip==nextChip:
+            equal = True
+        else:
+            currentChip=nextChip
+    return currentChip
+
+def getPrintTime(chip):
+    timeDict = {"|":2,"-":3,"F":5,"7":7,"L":11,"J":13}
+    time = 0
+    #Loop through all points
+    for x in range(len(chip)):
+        for y in range(len(chip)):
+            if chip[x][y] in timeDict:
+                time += timeDict[chip[x][y]]*(1+x+y*1000)
+    return time
+
+# for i in FillChip(chipArray):
+#     print(i)
+# print(getPrintTime(FillChip(chipArray)))
+
+#Problem 2
+
+#Change above implementation to have array of possible symbols at each place, ruling each out due to to surrounding elements instead
+#Implement loop finding algorithm starting at a point (step "out" from point in either direction, stop if can't go further, or get loop if the steps meet)
+#"Guess" a valid point, use FillChip to see the result
+#Check if it has loops, if it does remove the guess from allowed symbols at that point (assumption: any loop formed will be attached to the guessed element)
+#If no loops, still return to the previous chip state and try a different guess (assumption: every state will have a single guess that forces a loop)
+
+#Get all traces on board
+def getAllTraces(chip):
+    traces = []
+    for y in range(0,len(chip)):
+        for x in range(0,len(chip[0])):
+            if chip[y][x]!="." and chip[y][x]!="#":
+                traces.append(tuple([x,y]))
+    return traces
+
+#Get the connected sections on the board
+def getConnectedSections(chip,traceList):
+    new_traceList = copy.deepcopy(traceList)
+    traceGroups = []
+    endpoints = []
+    while new_traceList!=[]:
+        coord = new_traceList.pop()
+        group = set([coord])
+        returngroup = set([coord])
+        while group!=set([]):
+            checkcoord=group.pop()
+            if chip[checkcoord[1]][checkcoord[0]] in ["F","7","|"] and chip[checkcoord[1]+1][checkcoord[0]] != ".":
+                if tuple([checkcoord[0],checkcoord[1]+1]) not in returngroup:
+                    group.add(tuple([checkcoord[0],checkcoord[1]+1]))
+                    returngroup.add(tuple([checkcoord[0],checkcoord[1]+1]))
+            elif chip[checkcoord[1]][checkcoord[0]] in ["F","7","|"] and chip[checkcoord[1]+1][checkcoord[0]] == ".":
+                endpoints.append(tuple([checkcoord[0],checkcoord[1]+1]))
+            if chip[checkcoord[1]][checkcoord[0]] in ["J","L","|"] and chip[checkcoord[1]-1][checkcoord[0]] != ".":
+                if tuple([checkcoord[0],checkcoord[1]-1]) not in returngroup:
+                    group.add(tuple([checkcoord[0],checkcoord[1]-1]))
+                    returngroup.add(tuple([checkcoord[0],checkcoord[1]-1]))
+            elif chip[checkcoord[1]][checkcoord[0]] in ["J","L","|"] and chip[checkcoord[1]-1][checkcoord[0]] == ".":
+                            endpoints.append(tuple([checkcoord[0],checkcoord[1]-1]))
+            if chip[checkcoord[1]][checkcoord[0]] in ["J","-","7"] and chip[checkcoord[1]][checkcoord[0]-1] != ".":
+                if tuple([checkcoord[0]-1,checkcoord[1]]) not in returngroup:
+                    group.add(tuple([checkcoord[0]-1,checkcoord[1]]))
+                    returngroup.add(tuple([checkcoord[0]-1,checkcoord[1]]))
+            elif chip[checkcoord[1]][checkcoord[0]] in ["J","-","7"] and chip[checkcoord[1]][checkcoord[0]-1] == ".":
+                    endpoints.append(tuple([checkcoord[0]-1,checkcoord[1]]))
+            if chip[checkcoord[1]][checkcoord[0]] in ["F","L","-"] and chip[checkcoord[1]][checkcoord[0]+1] != ".":
+                if tuple([checkcoord[0]+1,checkcoord[1]]) not in returngroup:
+                    group.add(tuple([checkcoord[0]+1,checkcoord[1]]))
+                    returngroup.add(tuple([checkcoord[0]+1,checkcoord[1]]))
+            elif chip[checkcoord[1]][checkcoord[0]] in ["F","L","-"] and chip[checkcoord[1]][checkcoord[0]+1] == ".":
+                endpoints.append(tuple([checkcoord[0]+1,checkcoord[1]]))
+        traceGroups.append(list(returngroup))
+        for i in returngroup:
+            if i in new_traceList:
+                new_traceList.remove(i)
+    return traceGroups
+
+#Check if connected section is a loop
+def checkLoop(chip,section):
+    if len(section)%2==1:
+        return False
+    checkedCoords = set()
+    nextCoord = section[0]
+    checkedCoords.add(nextCoord)
+    if chip[nextCoord[1]][nextCoord[0]] in ["F","-","L"]:
+        direction = "right"
+    elif chip[nextCoord[1]][nextCoord[0]] in ["J","7"]:
+        direction = "left"
+    elif chip[nextCoord[1]][nextCoord[0]]=="|":
+        direction="down"
+    if direction == "right":
+        nextCoord = tuple([nextCoord[0]+1,nextCoord[1]])
+    elif direction ==  "left":
+        nextCoord = tuple([nextCoord[0]-1,nextCoord[1]])
+    elif direction == "up":
+        nextCoord = tuple([nextCoord[0],nextCoord[1]-1])
+    elif direction ==  "down":
+        nextCoord = tuple([nextCoord[0],nextCoord[1]+1])
+    while nextCoord in section:
+        print(section)
+        if checkedCoords == set(section):
+            return True
+        checkedCoords.add(nextCoord)
+        if direction=="left":
+            if chip[nextCoord[1]][nextCoord[0]]=="F":
+                direction="down"
+            elif chip[nextCoord[1]][nextCoord[0]]=="L":
+                direction="up"
+        elif direction == "right":
+            if chip[nextCoord[1]][nextCoord[0]]=="J":
+                direction="up"
+            elif chip[nextCoord[1]][nextCoord[0]]=="7":
+                direction="down"
+        elif direction == "up":
+            if chip[nextCoord[1]][nextCoord[0]]=="F":
+                direction="right"
+            elif chip[nextCoord[1]][nextCoord[0]]=="7":
+                direction="left"
+        elif direction == "down":
+            if chip[nextCoord[1]][nextCoord[0]]=="J":
+                direction="left"
+            elif chip[nextCoord[1]][nextCoord[0]]=="L":
+                direction="right"
+        if direction == "right":
+            nextCoord = tuple([nextCoord[0]+1,nextCoord[1]])
+        elif direction ==  "left":
+            nextCoord = tuple([nextCoord[0]-1,nextCoord[1]])
+        elif direction == "up":
+            nextCoord = tuple([nextCoord[0],nextCoord[1]-1])
+        elif direction ==  "down":
+            nextCoord = tuple([nextCoord[0],nextCoord[1]+1])
+    return False
+        
+    
+#Check if any connected section forms a loop
+def CheckSectionsLoop(chip):
+    traceGroups = getConnectedSections(chip,getAllTraces(chip))
+    for section in traceGroups:
+        if checkLoop(chip,section):
+            return True
+    return False
+
+#Check "win" condition
+def CheckWin(chip):
+    if CheckSectionsLoop(chip) and len(getConnectedSections(chip,getAllTraces(chip)))==1:
+        return True
+    else:
+        return False
+
+#Create 2d list of possible moves for each 
+def GetPossibleMoves(chip):
+    moves = []
+    depends = edgeAssign(chip)
+    #Create 3d array for 4 directions at each point, NESW
+    for y in range(len(chip)):
+        moves.append([])
+        for x in range(len(chip)):
+            moves[y].append([])
+            if chip[y][x] == ".":
+                moves[y][x] =  ["F","7","L","J","-","|"]
+                 #Check north point             
+                if depends[y][x][0]==0:
+                    moves[y][x].remove("L") if 'L' in moves[y][x] else None
+                    moves[y][x].remove("J") if 'J' in moves[y][x] else None
+                    moves[y][x].remove("|") if '|' in moves[y][x] else None
+                if depends[y][x][0]==1:
+                    moves[y][x].remove("F") if 'F' in moves[y][x] else None
+                    moves[y][x].remove("-") if '-' in moves[y][x] else None
+                    moves[y][x].remove("7") if '7' in moves[y][x] else None
+                #Check east point
+                if depends[y][x][1]==0:
+                    moves[y][x].remove("L") if 'L' in moves[y][x] else None
+                    moves[y][x].remove("F") if 'F' in moves[y][x] else None
+                    moves[y][x].remove("-") if '-' in moves[y][x] else None
+                if depends[y][x][1]==1:
+                    moves[y][x].remove("J") if 'J' in moves[y][x] else None
+                    moves[y][x].remove("|") if '|' in moves[y][x] else None
+                    moves[y][x].remove("7") if '7' in moves[y][x] else None
+                #Check south point
+                if depends[y][x][2]==0:
+                    moves[y][x].remove("7") if '7' in moves[y][x] else None
+                    moves[y][x].remove("F") if 'F' in moves[y][x] else None
+                    moves[y][x].remove("|") if '|' in moves[y][x] else None
+                if depends[y][x][2]==1:
+                    moves[y][x].remove("J") if 'J' in moves[y][x] else None
+                    moves[y][x].remove("-") if '-' in moves[y][x] else None
+                    moves[y][x].remove("L") if 'L' in moves[y][x] else None
+                #Check west point
+                if depends[y][x][3]==0:
+                    moves[y][x].remove("7") if '7' in moves[y][x] else None
+                    moves[y][x].remove("J") if 'J' in moves[y][x] else None
+                    moves[y][x].remove("-") if '-' in moves[y][x] else None
+                if depends[y][x][3]==1:
+                    moves[y][x].remove("F") if 'F' in moves[y][x] else None
+                    moves[y][x].remove("|") if '|' in moves[y][x] else None
+                    moves[y][x].remove("L") if 'L' in moves[y][x] else None
+    return moves
+
+#Guess a move for a position with only two possibilities
+def MakeGuess(chip, moves):
+    for y in range(len(moves)):
+        for x in range(len(moves[0])):
+            if len(moves[y][x])==2 or len(moves[y][x])==1:
+                chip[y][x]=moves[y][x][0]
+                return chip, [x,y]
+
+#Make a guess, populate chip and check if bad loops have formed. If so, remove the guessed element from possible moves for chip
+def TryGuess(chip, moves):
+    guessedChip, move = MakeGuess(chip,moves)
+    fillGuess = FillChip(guessedChip)
+    # if CheckWin(fillGuess):
+    #     return [False,fillGuess]
+    if CheckSectionsLoop(fillGuess):
+        return [True,move]
+    else:
+        return [False,fillGuess]
+
+#Loop TryGuess, removing moves when they cause loops
+def LoopGuess(chip, moves):
+    current = chip
+    index = 0
+    for i in range(10):
+        print(index)
+        attempt = TryGuess(current,moves)
+        if attempt[0]==False:
+            current=attempt[1]
+            moves = GetPossibleMoves(current)
+        else:
+            moves[attempt[1][1]][attempt[1][0]].pop(0)
+        index += 1
+    return current 
+
+
+filledArray = FillChip(chipArray)
+
+# print(getConnectedSections(filledArray,getAllTraces(filledArray)))
+
+# print(CheckSectionsLoop(filledArray))
+# print(CheckWin(filledArray))
+
+# print(GetPossibleMoves(filledArray))
+final = LoopGuess(filledArray,GetPossibleMoves(filledArray))
+dots = 0
+for i in final:
+    line = ""
+    for char in i:
+        if char == ".":
+            dots+=1
+        line+=char
+    print(line)
+print(dots)
+
+
+
+#Attempt 2
+
+#Function to get attached section for a point
+def getAttachedSection(chip,x,y):
+    sections = getConnectedSections(chip,getAllTraces(chip))[0]
+    for section in sections:
+        if tuple([x,y]) in section:
+            return section
+
+#Get end points of section
+def getEndpoints(chip,section):
+    sections = getConnectedSections(chip,getAllTraces(chip))[0]
+    return  getConnectedSections(chip,getAllTraces(chip))[1][sections.index(section)]
+
+# filledArray = FillChip(chipArray)
+# for i in filledArray:
+#     print(i)
+
+# print(getAttachedSection(filledArray,0,0))
+# print(getEndpoints(filledArray,getAttachedSection(filledArray,0,0)))

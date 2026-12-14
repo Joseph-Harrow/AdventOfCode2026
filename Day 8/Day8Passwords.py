@@ -31,6 +31,7 @@ print(generatePassword(seed,start,length,False))
 #First thoughts:
 
 #Naively, just add 100000000000000 to value but passString will become huge
+
 #At step n, string is length (len(seed) + n(n+1)/2)
 #Start n is leftover, next n is copied, final n is the copy reverse
 #Middle len(seed)+n(n+1)/2-3n uneeded
