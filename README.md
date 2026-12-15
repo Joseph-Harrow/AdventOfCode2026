@@ -13,8 +13,8 @@ This project serves as a general practice on problem solving and syntax
 
 ## Version History
 
-* 1.0
-    * Solutions for **Day 8** password problems and **Day 9** Part 1 on continuous lines
+* 0.7
+    * Solutions for **Day 8** password problems and **Day 9** problems on continuous lines
 * 0.6
     * Solutions for **Day 7** simultaneous equations problems
 * 0.5

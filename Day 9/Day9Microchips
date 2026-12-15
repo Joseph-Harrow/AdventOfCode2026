@@ -209,7 +209,6 @@ def checkLoop(chip,section):
     elif direction ==  "down":
         nextCoord = tuple([nextCoord[0],nextCoord[1]+1])
     while nextCoord in section:
-        print(section)
         if checkedCoords == set(section):
             return True
         checkedCoords.add(nextCoord)
@@ -309,78 +308,92 @@ def GetPossibleMoves(chip):
     return moves
 
 #Guess a move for a position with only two possibilities
-def MakeGuess(chip, moves):
-    for y in range(len(moves)):
-        for x in range(len(moves[0])):
-            if len(moves[y][x])==2 or len(moves[y][x])==1:
-                chip[y][x]=moves[y][x][0]
-                return chip, [x,y]
+def MakeGuess(chip, moves,index,parity):
+    i = 0
+    while True:
+        for y in range(len(moves)):
+            for x in range(len(moves[0])):
+                if len(moves[y][x])==1:
+                    print([x,y])
+                    # print(chip[y])
+                    chip[y][x]=moves[y][x][0]
+                    
+                    return chip, [x,y], "forced", index
+                if len(moves[y][x])==2:
+                    if i == index:
+                        print([x,y])
+                        # print(chip[y])
+                        chip[y][x]=moves[y][x][parity]
+                        return chip, [x,y], "guess", index
+                    else:
+                        i+=1
+        index = 0            
 
 #Make a guess, populate chip and check if bad loops have formed. If so, remove the guessed element from possible moves for chip
-def TryGuess(chip, moves):
-    guessedChip, move = MakeGuess(chip,moves)
+def TryGuess(chip, moves, index):
+    guessedChip, move, type, newindex = MakeGuess(copy.deepcopy(chip),moves,index,0)
     fillGuess = FillChip(guessedChip)
-    # if CheckWin(fillGuess):
-    #     return [False,fillGuess]
     if CheckSectionsLoop(fillGuess):
-        return [True,move]
+        if len(getConnectedSections(chip,getAllTraces(chip)))==1:
+            return ["win",fillGuess]
+        else:
+            return ["loop",move, 0]
     else:
-        return [False,fillGuess]
+        guessedChip, move, type, newindex = MakeGuess(copy.deepcopy(chip),moves,index,1)
+        fillGuess = FillChip(guessedChip)
+        if CheckSectionsLoop(fillGuess):
+            if len(getConnectedSections(chip,getAllTraces(chip)))==1:
+                return ["win",fillGuess]
+            else:
+                return ["loop",move, 1]
+        else:
+            return [type,fillGuess, newindex]
 
 #Loop TryGuess, removing moves when they cause loops
 def LoopGuess(chip, moves):
     current = chip
     index = 0
-    for i in range(10):
-        print(index)
-        attempt = TryGuess(current,moves)
-        if attempt[0]==False:
+    tryindex = 0
+    while True:
+        attempt = TryGuess(copy.deepcopy(current),moves,tryindex)
+        print(attempt[0])
+        if attempt[0]=="forced":
             current=attempt[1]
             moves = GetPossibleMoves(current)
-        else:
-            moves[attempt[1][1]][attempt[1][0]].pop(0)
+        elif attempt[0]=="loop":
+            moves[attempt[1][1]][attempt[1][0]].pop(attempt[2])
+        elif attempt[0]=="guess":
+            tryindex = attempt[2]
+            tryindex += 1
+        elif attempt[0]=="win":
+            return attempt[1]
         index += 1
-    return current 
+        # for i in current:
+        #     line = ""
+        #     for char in i:
+        #         line+=char
+        #     print(line)
+        writefile(current)
+        print(index)
+        print(len(getConnectedSections(current,getAllTraces(current))))
 
 
-filledArray = FillChip(chipArray)
+def writefile(chip):
+    chipstring = []
+    for i in chip:
+        line = ""
+        for char in i:
+            line+=char
+        line +="\n"
+        chipstring.append(line)
+    f = open("currentChip.txt", "w")
+    f.writelines(chipstring)
+    f.close()
 
-# print(getConnectedSections(filledArray,getAllTraces(filledArray)))
+filledArray = FillChip(chipArray) 
+#filledArray = LoopGuess(filledArray, GetPossibleMoves(filledArray))
 
-# print(CheckSectionsLoop(filledArray))
-# print(CheckWin(filledArray))
+# Program took a LONG time to finish, and I had to manually do the final 4 traces as it got stuck completing the loop
+print(CheckWin(filledArray))
 
-# print(GetPossibleMoves(filledArray))
-final = LoopGuess(filledArray,GetPossibleMoves(filledArray))
-dots = 0
-for i in final:
-    line = ""
-    for char in i:
-        if char == ".":
-            dots+=1
-        line+=char
-    print(line)
-print(dots)
-
-
-
-#Attempt 2
-
-#Function to get attached section for a point
-def getAttachedSection(chip,x,y):
-    sections = getConnectedSections(chip,getAllTraces(chip))[0]
-    for section in sections:
-        if tuple([x,y]) in section:
-            return section
-
-#Get end points of section
-def getEndpoints(chip,section):
-    sections = getConnectedSections(chip,getAllTraces(chip))[0]
-    return  getConnectedSections(chip,getAllTraces(chip))[1][sections.index(section)]
-
-# filledArray = FillChip(chipArray)
-# for i in filledArray:
-#     print(i)
-
-# print(getAttachedSection(filledArray,0,0))
-# print(getEndpoints(filledArray,getAttachedSection(filledArray,0,0)))
+print(getPrintTime(filledArray))
